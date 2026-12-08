@@ -4,7 +4,8 @@ plugins {
 }
 
 // jar 名に Minecraft のバージョンを入れる (例: dbzmod-1.0.0-mc26.3.jar)
-version = project.mod_version + "-mc" + project.minecraft_version
+// rc 版でビルドしても jar 名は正式版名にしたいので、minecraft_label で上書きできる。
+version = project.mod_version + "-mc" + (project.findProperty("minecraft_label") ?: project.minecraft_version)
 group = project.maven_group
 
 base {

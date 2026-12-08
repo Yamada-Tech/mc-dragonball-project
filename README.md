@@ -1,14 +1,16 @@
-# ドラゴンボールMOD (サーバーサイド / Fabric 26.3・26.1)
+# ドラゴンボールMOD (サーバーサイド / Fabric 26.4・26.3・26.1)
 
 ドラゴンボール7個とドラゴンレーダーを追加する **サーバー専用MOD** です。
 プレイヤー側は **バニラのクライアントのまま接続し、リソースパックをダウンロードするだけ** で遊べます。
 
-- 対応: **Minecraft 26.3** と **26.1 (26.1.2)**。バージョンごとに専用の jar が作られます。
+- 対応: **Minecraft 26.4** と **26.3** と **26.1 (26.1.2)**。バージョンごとに専用の jar が作られます。
 - 旧「Dragon Ball Mod 1.0」(Forge 1.12.2) の考え方とテクスチャを元に、26.x 向けに作り直したものです。
 - 仙豆・筋斗雲・防具などは含みません。
 
 > **現在の状況**
-> - GitHub Actions で、26.3 用・26.1.2 用の jar の**ビルドが成功することを確認済み**です。
+> - GitHub Actions で、26.4 用・26.3 用・26.1.2 用の jar の**ビルドが成功することを確認済み**です。
+> - 26.4 用は 26.4-rc-2 のサーバーで**起動と `/db` コマンドの動作を確認済み**です (2026-12-08)。
+>   正式版 26.4 が出たら、そのまま同じ jar が使えます。
 > - ゲーム内での動作は、導入後に「[6. 初回起動と確認](#6-初回起動と確認)」のチェックリストで確認してください。
 
 ## 目次
@@ -156,11 +158,14 @@ db status
 
 | サーバーの Minecraft | このMODの jar | Polymer | Fabric API |
 |---|---|---|---|
-| **26.3** | `dbzmod-1.0.0-mc26.3.jar` | `polymer-bundled-0.18.2+26.3.jar` | `0.161.0+26.3` |
+| **26.4** | `dbzmod-1.0.0-mc26.4.jar` | `polymer-bundled-0.19.0+26.4-rc-1.jar` | `0.169.2+26.4` |
+| 26.3 | `dbzmod-1.0.0-mc26.3.jar` | `polymer-bundled-0.18.2+26.3.jar` | `0.161.0+26.3` |
 | 26.1 / 26.1.1 / 26.1.2 | `dbzmod-1.0.0-mc26.1.2.jar` | `polymer-bundled-0.16.5+26.1.2.jar` | `0.155.3+26.1.2` 以降 |
 
 - Polymer は Modrinth の「Polymer」から、`polymer-bundled` を入手してください。
 - Fabric API は、**サーバーの Minecraft に合った版**にしてください。
+- 26.4 系の Fabric API は **Fabric Loader 0.20.0 以上**を要求します。サーバーの Fabric Loader を 0.20.1 に更新してください
+  (26.3・26.1 用のサーバーでも 0.20.1 のまま動きます)。
 
 > ⚠️ **jar は Minecraft のバージョンごとに別物です。** Minecraft 本体の内部は版ごとに変わるため、
 > 26.1 用の jar を 26.3 のサーバーに入れる (またはその逆) と、動かなかったり、起動時にエラーになったりします。
@@ -183,11 +188,12 @@ db status
 2. このフォルダの中身を、そのままリポジトリ (`main` ブランチ) へアップロードする
    - Web画面の「Add file → Upload files」にドラッグ&ドロップで構いません。
    - **`.github` フォルダも忘れずに含めてください** (隠しフォルダ扱いで見落としやすい)。
-3. 「Actions」タブで `build` が自動で走ります (5分前後)。26.3 用と 26.1.2 用が**別々に**ビルドされます。
+3. 「Actions」タブで `build` が自動で走ります (5分前後)。26.4 用・26.3 用・26.1.2 用が**別々に**ビルドされます。
 4. 緑のチェックが付いたら、**Releases** に「Build #N」が自動で公開されます。添付されるファイル:
+   - `dbzmod-1.0.0-mc26.4.jar` … 26.4 用 MOD
    - `dbzmod-1.0.0-mc26.3.jar` … 26.3 用 MOD
    - `dbzmod-1.0.0-mc26.1.2.jar` … 26.1.2 用 MOD
-   - `dbzmod-resourcepack.zip` … リソースパック (両方で共通)
+   - `dbzmod-resourcepack.zip` … リソースパック (すべて共通)
 5. 手でリリースを作る必要はありません。ファイルを更新して push するたびに、新しい「Build #N」が増えます。
    古いものは Releases 画面から削除して構いません。
 
@@ -463,7 +469,9 @@ tools/make_panties_worn_texture.py 被ったときの顔のテクスチャの生
 ### 別のバージョンでビルドする
 
 `gradle.properties` の `minecraft_version` / `fabric_api_version` / `polymer_version` / `minecraft_dep` を書き換えます
-(ファイル冒頭の表に 26.3 と 26.1.2 の値があります)。
+(ファイル冒頭の表に 26.4・26.3・26.1.2 の値があります)。
+rc 版でビルドしても jar 名は正式版名 (`-mc26.4`) にしたいので、`minecraft_label` も指定できます
+(GitHub Actions の matrix 例を参照)。
 GitHub Actions で自動ビルドする版を増やすときは、`build.yml` の `matrix` に1項目足します。
 
 ### 見た目を変える
@@ -477,6 +485,8 @@ GitHub Actions で自動ビルドする版を増やすときは、`build.yml` �
 ### バージョン間の違いを吸収している箇所
 
 - `Compat.java`: エンティティを無敵にするメソッド名が、26.1 と 26.3 で違うため。
+- `DbzCommands.java` の `ADMIN` / `numArg()`: 26.4 でコマンドの `requires()` がラムダ禁止 (バニラの `PermissionProviderCheck` 必須) に、
+  生の `IntegerArgumentType` も禁止 (シリアライズ可能な `IntegerArgument` 必須) になったため、リフレクションで版を吸収。
 - `Compat.makeFloat()` / `Compat.spawnEntity()`: 重力を切るメソッド・エンティティを追加するメソッドの名前が、版で違う可能性があるため、リフレクションで吸収。
 - `Compat.headEquippable()`: 頭装備 (見た目の指定と視界オーバーレイ) の作り方を、版が違っても通るように組み立てる。
 - `Compat.spawnEnemy()` / `Compat.equipWeapon()`: 襲撃の敵スポーン (`#rider:` などの構文処理) と武器装備。

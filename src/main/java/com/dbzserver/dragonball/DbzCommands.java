@@ -1,6 +1,7 @@
 package com.dbzserver.dragonball;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -19,6 +20,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.function.Predicate;
+
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
@@ -33,35 +36,81 @@ public final class DbzCommands {
 		return source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(2)));
 	}
 
+	/**
+	 * 管理者 (OP レベル2以上) 限定の条件。
+	 * 26.4 以降では requires() に素のラムダを渡すと起動時に
+	 * 「Unsupported predicate」でサーバーが起動できないため、
+	 * バニラの PermissionProviderCheck (Commands.hasPermission) をリフレクションで作る。
+	 * この仕組みが無い版 (26.3 以前) ではラムダにフォールバックする。
+	 */
+	private static final Predicate<CommandSourceStack> ADMIN = buildAdminRequirement();
+
+	@SuppressWarnings("unchecked")
+	private static Predicate<CommandSourceStack> buildAdminRequirement() {
+		Permission.HasCommandLevel level = new Permission.HasCommandLevel(PermissionLevel.byId(2));
+		try {
+			Class<?> checkType = Class.forName("net.minecraft.server.permissions.PermissionCheck");
+			Object require = Class.forName("net.minecraft.server.permissions.PermissionCheck$Require")
+					.getConstructor(Permission.class)
+					.newInstance(level);
+			Object provider = Commands.class.getMethod("hasPermission", checkType)
+					.invoke(null, require);
+			if (provider instanceof Predicate<?>) {
+				return (Predicate<CommandSourceStack>) provider;
+			}
+		} catch (ReflectiveOperationException | LinkageError ignored) {
+			// PermissionProviderCheck が無い版なのでラムダで代用する
+		}
+		return DbzCommands::isAdmin;
+	}
+
+	/**
+	 * 1〜7 の整数引数。
+	 * 26.4 以降では Commands.argument() に Brigadier 生の IntegerArgumentType を渡すと
+	 * 「Invalid argument type」でサーバーが起動できないため、
+	 * バニラのシリアライズ可能な整数引数 (IntegerArgument) をリフレクションで作る。
+	 * 無い版 (26.3 以前) では従来の IntegerArgumentType にフォールバックする。
+	 */
+	@SuppressWarnings("unchecked")
+	private static ArgumentType<Integer> numArg() {
+		try {
+			return (ArgumentType<Integer>) Class.forName("net.minecraft.commands.arguments.IntegerArgument")
+					.getMethod("integer", int.class, int.class)
+					.invoke(null, 1, 7);
+		} catch (ReflectiveOperationException | LinkageError ignored) {
+			return IntegerArgumentType.integer(1, 7);
+		}
+	}
+
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(literal("db")
-				.requires(DbzCommands::isAdmin)
+				.requires(ADMIN)
 				.executes(DbzCommands::help)
 				.then(literal("help").executes(DbzCommands::help))
 				.then(literal("status").executes(DbzCommands::status))
 				.then(literal("locate")
-						.then(argument(NUM, IntegerArgumentType.integer(1, 7)).executes(DbzCommands::locate)))
+						.then(argument(NUM, numArg()).executes(DbzCommands::locate)))
 				.then(literal("tp")
-						.then(argument(NUM, IntegerArgumentType.integer(1, 7)).executes(DbzCommands::teleport)))
+						.then(argument(NUM, numArg()).executes(DbzCommands::teleport)))
 				.then(literal("give")
 						.then(argument("player", EntityArgument.player())
-								.then(argument(NUM, IntegerArgumentType.integer(1, 7)).executes(DbzCommands::give))))
+								.then(argument(NUM, numArg()).executes(DbzCommands::give))))
 				.then(literal("radar")
 						.executes(ctx -> giveRadar(ctx, ctx.getSource().getPlayerOrException()))
 						.then(argument("player", EntityArgument.player())
 								.executes(ctx -> giveRadar(ctx, EntityArgument.getPlayer(ctx, "player")))))
 				.then(literal("respawn")
 						.then(literal("all").executes(DbzCommands::respawnAll))
-						.then(argument(NUM, IntegerArgumentType.integer(1, 7)).executes(DbzCommands::respawnOne)))
+						.then(argument(NUM, numArg()).executes(DbzCommands::respawnOne)))
 				.then(literal("return")
-						.then(argument(NUM, IntegerArgumentType.integer(1, 7)).executes(DbzCommands::returnHome)))
+						.then(argument(NUM, numArg()).executes(DbzCommands::returnHome)))
 				.then(literal("sethere")
-						.then(argument(NUM, IntegerArgumentType.integer(1, 7)).executes(DbzCommands::setHere)))
+						.then(argument(NUM, numArg()).executes(DbzCommands::setHere)))
 				.then(literal("clear")
-						.then(argument(NUM, IntegerArgumentType.integer(1, 7)).executes(DbzCommands::forceClear)))
+						.then(argument(NUM, numArg()).executes(DbzCommands::forceClear)))
 				.then(literal("rearm")
 						.then(literal("all").executes(DbzCommands::rearmAll))
-						.then(argument(NUM, IntegerArgumentType.integer(1, 7)).executes(DbzCommands::rearmOne)))
+						.then(argument(NUM, numArg()).executes(DbzCommands::rearmOne)))
 				.then(literal("enemies").executes(DbzCommands::enemies))
 				.then(literal("audit").executes(DbzCommands::audit))
 				.then(literal("reload").executes(DbzCommands::reload))

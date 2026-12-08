@@ -9,14 +9,21 @@ on:
   workflow_dispatch:
 
 jobs:
-  # MOD 本体: Minecraft 26.3 用と 26.1.2 用を、それぞれ別の jar としてビルドする。
-  # 片方が失敗しても、もう片方は最後まで実行される (fail-fast: false)。
+  # MOD 本体: Minecraft 26.4 用・26.3 用・26.1.2 用を、それぞれ別の jar としてビルドする。
+  # 一つが失敗しても、他は最後まで実行される (fail-fast: false)。
   mod:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
+          # 26.4 (正式版が出るまでの間、最新のリリース候補版でビルドする。
+          # 正式版公開後: mc を "26.4" に更新すれば jar 名もそのまま 26.4 になる)
+          - mc: "26.4-rc-2"
+            label: "26.4"
+            fabric_api: "0.169.2+26.4"
+            polymer: "0.19.0+26.4-rc-1"
+            dep: "~26.4-"
           - mc: "26.3"
             fabric_api: "0.161.0+26.3"
             polymer: "0.18.2+26.3"
@@ -44,7 +51,8 @@ jobs:
             "-Pminecraft_version=${{ matrix.mc }}" \
             "-Pfabric_api_version=${{ matrix.fabric_api }}" \
             "-Ppolymer_version=${{ matrix.polymer }}" \
-            "-Pminecraft_dep=${{ matrix.dep }}"
+            "-Pminecraft_dep=${{ matrix.dep }}" \
+            ${{ matrix.label && format('-Pminecraft_label={0}', matrix.label) || '' }}
           rm -f build/libs/*-sources.jar
 
       - name: Upload mod jar
@@ -53,7 +61,7 @@ jobs:
           name: dbzmod-jar-mc${{ matrix.mc }}
           path: build/libs/*.jar
 
-  # リソースパック (26.1〜26.3 共通の1つ)
+  # リソースパック (26.1〜26.4 共通の1つ)
   # 中身が同じなら毎回まったく同じ zip (= 同じ SHA-1) になるよう、日時と並び順をそろえる。
   pack:
     runs-on: ubuntu-latest
@@ -111,6 +119,7 @@ jobs:
             echo
             echo "## 入れる jar (サーバーの Minecraft に合う方だけ)"
             echo
+            echo "- Minecraft 26.4: \`dbzmod-*-mc26.4.jar\` + Polymer \`0.19.0+26.4-rc-1\` + Fabric Loader \`0.20.1\`"
             echo "- Minecraft 26.3: \`dbzmod-*-mc26.3.jar\` + Polymer \`0.18.2+26.3\`"
             echo "- Minecraft 26.1 / 26.1.2: \`dbzmod-*-mc26.1.2.jar\` + Polymer \`0.16.5+26.1.2\`"
             echo
