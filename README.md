@@ -203,27 +203,18 @@ db status
 
 ---
 
-## 5. リソースパックの配信
+## 5. Polymer によるリソースパック配信
 
-GitHub の Releases を、リソースパックの配信先として使います。
+このMODのテクスチャ・モデルはMOD jarに含まれ、Polymer Resource Packが生成するパックへ登録されます。
+配信には、サーバーに **Polymer-bundled** (Resource PackとAutoHostを含む版) を導入してください。
 
-1. 最新の「Build #N」の説明欄に、**そのまま貼れる値 (URL と SHA-1)** が自動で書かれています。
-2. サーバーの `server.properties` に貼り付けて保存し、サーバーを再起動します。
+1. サーバーを一度起動し、`config/polymer/auto-host.json` が作られることを確認します。
+2. `auto-host.json` の `"enabled"` を `true` にして保存し、サーバーを再起動します。
+3. クライアントで接続時のリソースパックを受け入れます。
 
-```properties
-resource-pack=https://github.com/<ユーザー名>/<リポジトリ名>/releases/download/build-N/dbzmod-resourcepack.zip
-resource-pack-sha1=<リリースの説明欄に書かれた値>
-require-resource-pack=true
-# 任意: パックの承認画面に出る説明文
-resource-pack-prompt=ドラゴンボール用のリソースパックです。必ず「はい」を選んでください。
-```
-
-- リポジトリを **Public** にするのは、プレイヤーのゲームが認証なしでダウンロードできる必要があるためです。
-- **リソースパックの中身が前回と同じなら、SHA-1 も前回と同じ**になります。
-  MODのコードだけを直した場合は、`server.properties` を書き換える必要はありません
-  (古いビルドの URL がそのまま使えます。そのリリースを削除しない限り有効です)。
-- リソースパック (`resourcepack/` の中身) を変更したときだけ、新しい URL と SHA-1 に更新してください。
-  SHA-1 を更新しないと、プレイヤー側に古いパックが残ります。
+`resourcepack/` の画像・モデルを変更した場合は、新しいMOD jarをビルドしてサーバーへ入れ直してください。
+Polymerがそのjar内の `assets/dbzmod/` を次回のパック生成に取り込みます。
+GitHub Releaseに添付される `dbzmod-resourcepack.zip` は手動配布用であり、Polymer AutoHostを使う場合は設定不要です。
 
 ---
 

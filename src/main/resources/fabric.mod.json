@@ -19,6 +19,7 @@
 		"minecraft": "${minecraft_dep}",
 		"java": ">=25",
 		"fabric-api": "*",
-		"polymer-core": "*"
+		"polymer-core": "*",
+		"polymer-resource-pack": "*"
 	}
 }

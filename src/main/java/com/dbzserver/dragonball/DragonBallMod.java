@@ -1,5 +1,6 @@
 package com.dbzserver.dragonball;
 
+import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -26,6 +27,7 @@ public class DragonBallMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		PolymerResourcePackUtils.addModAssets(MOD_ID);
 		DbzConfig.load();
 		ModItems.register();
 
